@@ -16,6 +16,17 @@ app.use((req, res, next) => {
   res.setHeader('X-Storage-Tier', storageTier());
   next();
 });
+// Block source/config files from being served over HTTP (defense in depth).
+app.use((req, res, next) => {
+  if (/(^|\/)(server|supabase|db)\.js$/i.test(req.path)
+    || /(^|\/)package(-lock)?\.json$/i.test(req.path)
+    || /(^|\/)\.env(\.|$)/i.test(req.path)
+    || /(^|\/)vercel\.json$/i.test(req.path)
+    || /(^|\/)\.git/i.test(req.path)) {
+    return res.status(404).send('Not found');
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {
