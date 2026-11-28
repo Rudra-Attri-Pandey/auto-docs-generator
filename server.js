@@ -1,13 +1,21 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { insertDocHistory, listDocHistory, deleteDocHistory, saveDocVectors, getDocVectors, clearDocVectors, storeMode } = require('./db');
+const { insertDocHistory, listDocHistory, deleteDocHistory, saveDocVectors, getDocVectors, clearDocVectors, storeMode, storageTier } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3003;
 
 app.use(cors({ origin: (process.env.CORS_ORIGINS || 'http://localhost:3003').split(',') }));
 app.use(express.json({ limit: '10mb' }));
+
+// Degraded-mode visibility: every response names the storage tier that served
+// it (X-Storage-Tier: supabase | sqlite-wasm | memory), so "sometimes the data
+// disappears" is debuggable in production without guessing.
+app.use((req, res, next) => {
+  res.setHeader('X-Storage-Tier', storageTier());
+  next();
+});
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {

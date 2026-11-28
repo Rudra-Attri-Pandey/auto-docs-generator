@@ -20,6 +20,15 @@ function storeMode() {
   return sbConfigured() ? 'supabase' : 'sqlite';
 }
 
+// Degraded-mode visibility: name the store actually serving requests.
+// 'supabase' when PostgREST is configured, 'sqlite-wasm' when sql.js loaded,
+// 'memory' for the non-durable in-process fallback.
+function storageTier() {
+  if (sbConfigured()) return 'supabase';
+  if (db && typeof db.export === 'function') return 'sqlite-wasm';
+  return 'memory';
+}
+
 function uuid() {
   return crypto.randomUUID();
 }
@@ -242,6 +251,7 @@ module.exports = {
   getDB,
   saveDB,
   storeMode,
+  storageTier,
   insertDocHistory,
   listDocHistory,
   deleteDocHistory,
