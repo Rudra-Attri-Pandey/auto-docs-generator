@@ -4,6 +4,15 @@ const path = require('path');
 const { insertDocHistory, listDocHistory, deleteDocHistory, saveDocVectors, getDocVectors, clearDocVectors, storeMode, storageTier } = require('./db');
 
 const app = express();
+
+// Baseline browser response protections; preserve existing frontend behavior.
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 const PORT = process.env.PORT || 3003;
 
 app.use(cors({ origin: (process.env.CORS_ORIGINS || 'http://localhost:3003').split(',') }));
