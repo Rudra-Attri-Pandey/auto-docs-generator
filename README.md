@@ -1,6 +1,6 @@
 # 📄 DocuForge AI — Auto-generate Docs, Unit Tests & Diagrams with Code RAG
 
-**Transform codebases into structured technical documentation, API specifications, unit tests, and interactive Mermaid architecture diagrams.**
+**AI-powered code documentation generator with Mermaid flowcharts, API specifications, unit tests, and architecture visualization.**
 
 > **[Open the live app →](https://04autodocsgenerator.vercel.app)**
 >
