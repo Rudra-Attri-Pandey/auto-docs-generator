@@ -1,5 +1,7 @@
 # 📄 DocuForge AI — Auto-generate Docs, Unit Tests & Diagrams with Code RAG
 
+[![CI](https://github.com/Rudra-Attri-Pandey/auto-docs-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rudra-Attri-Pandey/auto-docs-generator/actions/workflows/ci.yml)
+
 **AI-powered code documentation generator with Mermaid flowcharts, API specifications, unit tests, and architecture visualization.**
 
 > **[Open the live app →](https://04autodocsgenerator.vercel.app)**
