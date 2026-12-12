@@ -101,16 +101,8 @@ Your task is to generate crystal-clear, production-ready technical outputs for d
 
 Base each claim on the supplied input. Mark missing information as unavailable. Do not invent APIs, dependencies, audit scores, or past releases.
 
-Format requested: ${format.toUpperCase()}
-
-Instructions per format:
-- README: Generate a comprehensive GitHub README.md with Overview, Architecture, Functions, Examples, and Dependencies.
-- API: Output a detailed API Reference table with method signatures, parameter types, returns, and throws.
-- COMMENTS: Output the provided code with rich JSDoc/Docstring/Rustdoc comments added above every function/class.
-- ARCHITECTURE: Output a high-level system architecture breakdown with a Mermaid diagram flowchart (\`\`\`mermaid).
-- UNITTEST: Generate complete, executable unit tests (Jest/PyTest/Cargo Test) covering edge cases and mocks for the provided code.
-- SECURITY: Conduct an OWASP Security & Vulnerability Audit. List potential vulnerabilities, sanitization risks, and fixes.
-- CHANGELOG: Generate a SemVer Release Changelog with Added, Fixed, and Security categories.`;
+Return only the requested ${format.toUpperCase()} document. Use this format instruction: ${DOC_FORMAT_INSTRUCTIONS[format]}
+Do not add unrelated deliverables, releases, dates, or version numbers. Examples must use identifiers from the input and distinguish assumptions from facts.`;
 
       const response = await fetchFn(provider.url, {
         method: 'POST',
@@ -146,7 +138,15 @@ Instructions per format:
   return null;
 }
 
-const VALID_DOC_FORMATS = ['readme', 'api', 'comments', 'architecture', 'unittest', 'security', 'changelog'];
+const DOC_FORMAT_INSTRUCTIONS = Object.freeze({
+  readme: 'Write a README covering the supplied code, with a usage example and dependencies when known.',
+  api: 'Describe only the APIs, signatures, return values, and errors evident in the input.',
+  comments: 'Annotate the provided source while preserving its behavior.',
+  architecture: 'Describe the actual input flow and show it in a fenced Mermaid diagram.',
+  unittest: 'Return executable unit tests for the visible behavior, including relevant edge cases.',
+  security: 'Describe potential risks supported by the source and ways to address them.',
+  changelog: 'Summarize only changes shown in the supplied input. Use an Unreleased heading when version or date is unknown.'
+});
 app.post('/api/generate-docs', async (req, res) => {
   try {
     const { code, format = 'readme', title = 'Code Module', userApiKey } = req.body;
@@ -156,8 +156,8 @@ app.post('/api/generate-docs', async (req, res) => {
     if (code.length > 60000) {
       return res.status(400).json({ error: 'Source code exceeds maximum length of 60000 characters' });
     }
-    if (!VALID_DOC_FORMATS.includes(format)) {
-      return res.status(400).json({ error: `Invalid format. Must be one of: ${VALID_DOC_FORMATS.join(', ')}` });
+    if (typeof format !== 'string' || !Object.hasOwn(DOC_FORMAT_INSTRUCTIONS, format)) {
+      return res.status(400).json({ error: `Invalid format. Must be one of: ${Object.keys(DOC_FORMAT_INSTRUCTIONS).join(', ')}` });
     }
 
     const generatedDoc = await generateDocsWithLLM(code, format, userApiKey);
