@@ -1,0 +1,25 @@
+# DocuForge AI
+
+> DocuForge AI is an Express web app (MIT) that turns code, module paths or git diffs into READMEs, API specs, unit tests, security notes and Mermaid diagrams, with a small Code RAG index. Storage is embedded sql.js or optional Supabase Postgres. Generation falls back to a local engine when no AI key is set.
+
+Run locally with Node 22: `npm install`, then `npm start`, and open
+http://localhost:3003. `NVIDIA_API_KEY` and `GEMINI_API_KEY` are optional.
+Verify with `node --test test/api.test.cjs`; there is no `npm test` script yet.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/README.md): features, architecture, setup and data storage
+- [SKILL.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/SKILL.md): capabilities, invocation and API surface
+- [AGENTS.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/AGENTS.md): repo rules, layout and commands for coding agents
+- [ROOM.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/ROOM.md): shared board - current state, open tasks, claim protocol
+- [CONTRIBUTING.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/CONTRIBUTING.md): contribution and PR expectations
+- [SECURITY.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/SECURITY.md): vulnerability reporting and data rules
+- [RELEASING.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/RELEASING.md): release readiness checklist
+- [CHANGELOG.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/CHANGELOG.md): unreleased changes and known limitations
+- [API regression test](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/test/api.test.cjs): the current test suite
+
+## Optional
+
+- [CLAUDE.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/CLAUDE.md): Claude Code entry point
+- [GEMINI.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/GEMINI.md): Gemini CLI and Antigravity entry point
+- [License](https://raw.githubusercontent.com/Rudra-Attri-Pandey/auto-docs-generator/main/LICENSE): MIT

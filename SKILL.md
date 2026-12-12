@@ -15,7 +15,7 @@ DocuForge AI turns code changes, modules, or git diffs into production-ready REA
 git clone https://github.com/Rudra-Attri-Pandey/auto-docs-generator.git
 cd auto-docs-generator
 npm install
-npm run dev
+npm start
 # Open http://localhost:3003
 
 # Live app: https://04autodocsgenerator.vercel.app
