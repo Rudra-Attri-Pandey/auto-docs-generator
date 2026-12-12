@@ -55,6 +55,8 @@ test('generation sends the configured Gemini credential only to Google', async (
     assert.equal(request.headers.Authorization, 'Bearer synthetic-gemini-config');
     assert.match(request.body.model, /^gemini-/);
     assert.match(request.body.messages[1].content, /totalPrice/);
+    assert.match(request.body.messages[0].content, /only the requested README/);
+    assert.doesNotMatch(request.body.messages[0].content, /Summarize only changes/);
     assert.equal((await response.json()).generatedDoc, '# Usage\nCall totalPrice.');
   } finally {
     delete process.env.GEMINI_API_KEY;
