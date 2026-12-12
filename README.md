@@ -99,3 +99,5 @@ CLI/Antigravity load `CLAUDE.md` and `GEMINI.md`; other agents can start from
 ## Data storage
 - **Supabase (recommended):** set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` in `.env` — docs history and RAG vectors persist to Postgres (`docuai_docs`, `docuai_vectors`).
 - **Local dev (default):** with those unset, data lives in a local sql.js SQLite file and resets on redeploy — fine for demos, not for production.
+
+The editor starts empty. Documentation and Mermaid diagrams require a working AI provider. Set NVIDIA_MODEL to override the default NVIDIA generation model.

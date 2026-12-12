@@ -17,8 +17,7 @@ Updated 2026-12-12.
 - One regression test exists. It checks `/health`, request validation and
   baseline HTTP headers. There is no `npm test` script.
 - No environment variable is required to boot. `NVIDIA_API_KEY` and
-  `GEMINI_API_KEY` are optional; without them generation uses a local fallback
-  engine. The `.env.example` comment says Gemini first, but the code tries
+  `GEMINI_API_KEY` are optional at startup. Generation returns 503 without a working provider. The `.env.example` comment says Gemini first, but the code tries
   `NVIDIA_API_KEY` first and calls `nvidia/nemotron-4-340b-instruct`.
 - Storage is embedded sql.js by default, or Supabase Postgres when
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are both set. Responses carry
@@ -48,12 +47,14 @@ sittings.
 | D-002 | Add `npm test` and use it in CI | `npm test` runs the `node:test` suite; CI calls it | S | open |
 | D-003 | Fix the README local run | Instructions use `npm install` + `npm start` on port 3003, not `npx live-server` | S | open |
 | D-004 | Fix stale `voidreformer` links | `package.json` repository, bugs and homepage point at `Rudra-Attri-Pandey/auto-docs-generator`; `SKILL.md` matches | S | open |
-| D-005 | Document the AI provider honestly | `SKILL.md` and `.env.example` say NVIDIA first, Gemini as fallback; model name matches the code; local fallback described | S | open |
+| D-005 | Document the AI provider honestly | `SKILL.md` and `.env.example` say NVIDIA first, Gemini as fallback; model name matches the code; provider errors documented | S | open |
 | D-006 | Reconcile unused auth code | Either auth is removed from deps and tests, or it is implemented and documented - one of the two | M | open |
 | D-007 | Triage the Dependabot backlog | 5 open PRs merged or closed with a reason; CI green | M | open |
 | D-008 | Write `docs/API.md` from the routes | Every route, request shape and error shape documented | M | open |
 | D-009 | Test the 404 and error shape | Unknown route and thrown handler return consistent JSON | S | open |
 | D-010 | Reconcile the storage and health docs | README, `SKILL.md` and `/health` agree on sql.js vs Supabase vs demo | S | open |
+
+| D-011 | Remove production demo data | Removed prefilled code and ungrounded documentation and diagrams. | S | in review |
 
 ### Ideas without a shape yet
 

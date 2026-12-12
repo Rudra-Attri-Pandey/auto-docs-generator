@@ -20,5 +20,15 @@ test('HTTP validation and application startup', async () => {
     assert.equal(response.headers.get('x-powered-by'), null);
     
 
+    const unavailable = await fetch(base + '/api/generate-docs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: 'const total = 2;', format: 'readme' })
+    });
+    assert.equal(unavailable.status, 503);
+    const body = await unavailable.json();
+    assert.match(body.error, /unavailable/i);
+    assert.deepEqual(Object.keys(body), ['error']);
+
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
