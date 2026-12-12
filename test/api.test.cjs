@@ -32,3 +32,33 @@ test('HTTP validation and application startup', async () => {
 
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
+
+test('generation sends the configured Gemini credential only to Google', async (t) => {
+  process.env.GEMINI_API_KEY = 'synthetic-gemini-config';
+  const realFetch = globalThis.fetch;
+  const server = require('../server').listen(0, '127.0.0.1');
+  let request;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+    request = { headers: options.headers, body: JSON.parse(options.body) };
+    return Response.json({ choices: [{ message: { content: '# Usage\nCall totalPrice.' } }] });
+  });
+
+  try {
+    await once(server, 'listening');
+    const response = await realFetch('http://127.0.0.1:' + server.address().port + '/api/generate-docs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: 'export const totalPrice = () => 2;' })
+    });
+    assert.equal(response.status, 200);
+    assert.equal(request.headers.Authorization, 'Bearer synthetic-gemini-config');
+    assert.match(request.body.model, /^gemini-/);
+    assert.match(request.body.messages[1].content, /totalPrice/);
+    assert.equal((await response.json()).generatedDoc, '# Usage\nCall totalPrice.');
+  } finally {
+    delete process.env.GEMINI_API_KEY;
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
