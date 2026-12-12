@@ -124,6 +124,7 @@ Instructions per format:
   return null;
 }
 
+const VALID_DOC_FORMATS = ['readme', 'api', 'comments', 'architecture', 'unittest', 'security', 'changelog'];
 app.post('/api/generate-docs', async (req, res) => {
   try {
     const { code, format = 'readme', title = 'Code Module', userApiKey } = req.body;
