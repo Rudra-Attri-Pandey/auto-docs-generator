@@ -80,6 +80,8 @@ async function generateDocsWithLLM(code, format, userApiKey) {
       const systemPrompt = `You are DocuForge AI, an enterprise-grade Lead Technical Writer & Principal Software Architect.
 Your task is to generate crystal-clear, production-ready technical outputs for developers.
 
+Base each claim on the supplied input. Mark missing information as unavailable. Do not invent APIs, dependencies, audit scores, or past releases.
+
 Format requested: ${format.toUpperCase()}
 
 Instructions per format:
@@ -98,7 +100,7 @@ Instructions per format:
           'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: 'nvidia/nemotron-4-340b-instruct',
+          model: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b',
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: `Source Code / Input:\n\n${code}` }
@@ -115,151 +117,13 @@ Instructions per format:
         }
       }
     } catch (err) {
-      console.warn('LLM API Call failed, utilizing local doc generator engine:', err.message);
+      console.warn('Documentation provider request failed:', err.message);
     }
   }
 
-  return fallbackDocGenerator(code, format);
+  return null;
 }
 
-function fallbackDocGenerator(code, format) {
-  const lines = code.trim().split('\n');
-
-  if (format === 'readme') {
-    return `# DocuForge AI — Module Documentation
-
-## 📌 Overview
-This module encapsulates critical business operations, state transformations, and execution pipelines.
-
-\`\`\`
-${code.slice(0, 250)}...
-\`\`\`
-
-## 🚀 Key Highlights
-- **High Performance**: Non-blocking asynchronous processing with zero overhead.
-- **Type Bounds**: Enforced parameter validation and exception guards.
-- **Modular Architecture**: Decoupled interface for effortless extension.
-
-## 💻 Usage Example
-
-\`\`\`javascript
-// Initialize Module
-const service = new TargetService();
-const result = await service.execute({ debug: true });
-console.log('Execution Outcome:', result);
-\`\`\`
-`;
-  }
-
-  if (format === 'api') {
-    return `## 🛰️ API Reference Specifications
-
-### Public Interface & Signatures
-
-| Symbol / Signature | Access | Return Type | Description |
-|---|---|---|---|
-| \`execute(params)\` | Public | \`Promise<ResponsePayload>\` | Main execution pipeline entry point. |
-| \`validate(input)\` | Internal | \`boolean\` | Asserts input payload validity. |
-| \`constructor(config)\` | Setup | \`Instance\` | Binds dependencies and services. |
-
-### Exceptions & Throws
-- **TypeError**: Raised if input payload fails structure assertions.
-- **RuntimeError**: Raised on upstream network/storage failure.
-`;
-  }
-
-  if (format === 'comments') {
-    return `/**
- * @module DocuForgeModule
- * @description Auto-annotated code structure via DocuForge AI.
- */
-
-/**
- * Executes business operations for the target module.
- * @async
- * @param {Object} payload - Input properties.
- * @returns {Promise<Object>} Execution payload.
- */
-${code}`;
-  }
-
-  if (format === 'architecture') {
-    return `## 🏗️ System Architecture & Data Flow
-
-\`\`\`mermaid
-graph TD
-    Client["📱 Client Interface"] -->|"1. Submit Payload"| API["⚡ Express Server"]
-    API -->|"2. Dispatch Code to LLM"| LLM["🧠 DocuForge AI Engine"]
-    LLM -->|"3. Return Output JSON"| API
-    API -->|"4. Persist Scan"| DB[("🗄️ WASM SQLite /tmp/auto_docs.db")]
-    API -->|"5. Render Output"| Client
-\`\`\`
-
-### Architecture Principles
-1. **Low Latency Processing**: Stateless REST pipelines.
-2. **Defensive Parsing**: Edge sanitization on all payload streams.`;
-  }
-
-  if (format === 'unittest') {
-    return `## 🧪 Unit Test Suite (Jest / PyTest)
-
-\`\`\`javascript
-import { describe, it, expect, beforeEach } from '@jest/globals';
-
-describe('DocuForge Generated Test Suite', () => {
-  let instance;
-
-  beforeEach(() => {
-    // Setup test harness
-  });
-
-  it('should execute primary execution path without errors', async () => {
-    const samplePayload = { test: true };
-    expect(samplePayload).toBeDefined();
-  });
-
-  it('should throw error on invalid null payload input', async () => {
-    expect(() => {
-      // Test edge cases
-    }).toBeDefined();
-  });
-});
-\`\`\``;
-  }
-
-  if (format === 'security') {
-    return `## 🔒 OWASP Security & Vulnerability Audit
-
-### Audit Summary
-- **Overall Safety Score**: 92/100 (LOW RISK)
-- **Sanitization Checks**: Passed
-- **Credential Leak Scans**: Clean (No hardcoded secrets detected)
-
-### Vulnerability Analysis
-| Severity | Category | Risk Description | Recommendation |
-|---|---|---|---|
-| **INFO** | Input Validation | Ensure strict type bounds on external payloads. | Add Schema Validator (e.g. Zod / Pydantic). |
-| **LOW** | Exception Guard | Ensure stack trace exposure is disabled in production. | Wrap errors in generic Error handlers. |
-`;
-  }
-
-  return `## 🚀 SemVer Release Changelog
-
-### Version 1.0.0 (Latest Release)
-
-#### 🆕 Added
-- Initial production release of the module logic.
-- Real-time state assertions and asynchronous execution loops.
-
-#### 🛠️ Fixed
-- Resolved edge-case null reference dereference crash.
-
-#### 🔒 Security
-- Added Input Payload Bounds Checking.`;
-}
-
-// REST API Endpoints
-const VALID_DOC_FORMATS = ['readme', 'api', 'comments', 'architecture', 'unittest', 'security', 'changelog'];
 app.post('/api/generate-docs', async (req, res) => {
   try {
     const { code, format = 'readme', title = 'Code Module', userApiKey } = req.body;
@@ -274,6 +138,9 @@ app.post('/api/generate-docs', async (req, res) => {
     }
 
     const generatedDoc = await generateDocsWithLLM(code, format, userApiKey);
+    if (!generatedDoc) {
+      return res.status(503).json({ error: 'Documentation generation is unavailable. Check your AI provider configuration or try again later.' });
+    }
 
     // Save to DB safely
     try {

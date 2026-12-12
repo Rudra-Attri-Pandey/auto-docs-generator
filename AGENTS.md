@@ -9,7 +9,7 @@ module paths or git diffs into READMEs, API specs, unit tests, security notes
 and Mermaid diagrams. It keeps a small Code RAG index over the submitted code.
 The API lives in `server.js`; the UI is plain HTML, CSS and JavaScript.
 Storage is embedded sql.js by default, with optional Supabase Postgres.
-Generation works without an AI key by falling back to a local template engine.
+Generation requires a working AI provider.
 
 ## Start here
 
@@ -24,8 +24,7 @@ Task-level usage lives in `SKILL.md`.
   `jsonwebtoken` and `bcryptjs` are still in `package.json`. Do not describe
   routes as protected, and do not add auth silently - it is a board decision.
 - No environment variable is required at startup. `NVIDIA_API_KEY` and
-  `GEMINI_API_KEY` are optional; without them generation uses the local
-  fallback engine. Do not document a 503 that does not exist.
+  `GEMINI_API_KEY` are optional at startup. Generation returns 503 when the AI provider is unavailable.
 - `server.js` is the whole API. Do not rename or reshape existing routes
   without updating `README.md`, `SKILL.md` and the tests.
 - Never commit `.env`, `.env.local`, `*.db`, `*.log`, `node_modules/` or

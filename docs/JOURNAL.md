@@ -21,3 +21,7 @@ Worker: OpenCode agent
 Next worker: D-001 is the one that matters - tighten static serving before any
 deployment that carries real data. D-002 and D-003 are cheap. Do not commit
 `.env`, `.env.local`, `*.db` or logs.
+
+## 2026-12-12 · D-011
+
+Removed prefilled code and ungrounded documentation and diagrams. Existing user records remain in place.

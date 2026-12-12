@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initialize Mermaid
   if (window.mermaid) {
-    mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
+    mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
   }
 
   // Elements
@@ -31,11 +31,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabCliBtn = document.getElementById('tab-cli-btn');
   const tabDiagramBtn = document.getElementById('tab-diagram-btn');
 
-  // Diagram Sub-Type Controls
-  const diagFlowBtn = document.getElementById('diag-flow-btn');
-  const diagSeqBtn = document.getElementById('diag-seq-btn');
-  const diagErBtn = document.getElementById('diag-er-btn');
-  const diagClassBtn = document.getElementById('diag-class-btn');
   const copyMermaidBtn = document.getElementById('copy-mermaid-btn');
   const downloadSvgBtn = document.getElementById('download-svg-btn');
 
@@ -60,85 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const userDisplayName = document.getElementById('user-display-name');
   const userAvatarInitial = document.getElementById('user-avatar-initial');
 
-  const sampleJsBtn = document.getElementById('sample-js-btn');
-  const samplePythonBtn = document.getElementById('sample-python-btn');
-  const sampleRustBtn = document.getElementById('sample-rust-btn');
-
-  // State
   let currentResponseData = null;
-  let currentDiagramType = 'flowchart';
-  let currentMermaidCode = `graph TD\n    Client["📱 Client Request"] --> API["⚡ Express API"]\n    API --> DB[("🗄️ WASM SQLite")]`;
-
-  // Preset Samples
-  const SAMPLE_JS = `// User Authentication Controller
-export class AuthController {
-  constructor(databaseService, hashService) {
-    this.db = databaseService;
-    this.hash = hashService;
-  }
-
-  async login(email, password) {
-    const user = await this.db.findUserByEmail(email);
-    if (!user) throw new Error('User not found');
-    const isValid = await this.hash.compare(password, user.passwordHash);
-    if (!isValid) throw new Error('Invalid credentials');
-    return this.generateToken(user.id);
-  }
-
-  generateToken(userId) {
-    return jwt.sign({ sub: userId }, process.env.JWT_SECRET, { expiresIn: '24h' });
-  }
-}`;
-
-  const SAMPLE_PYTHON = `# FastAPI User Registration Service
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, EmailStr
-import bcrypt
-
-app = FastAPI(title="User Auth API")
-
-class UserRegister(BaseModel):
-    email: EmailStr
-    password: str
-    full_name: str
-
-@app.post("/api/v1/auth/register", status_code=201)
-async def register_user(payload: UserRegister):
-    hashed_pwd = bcrypt.hashpw(payload.password.encode('utf-8'), bcrypt.gensalt())
-    # Save user to DB logic...
-    return {"status": "success", "user_email": payload.email}`;
-
-  const SAMPLE_RUST = `// WASM High-Speed Vector Math Engine
-use wasm_bindgen::prelude::*;
-
-#[wasm_bindgen]
-pub struct VectorMathEngine {
-    dimension: usize,
-}
-
-#[wasm_bindgen]
-impl VectorMathEngine {
-    #[wasm_bindgen(constructor)]
-    pub fn new(dimension: usize) -> Self {
-        Self { dimension }
-    }
-
-    pub fn dot_product(&self, vec_a: &[f64], vec_b: &[f64]) -> Result<f64, JsValue> {
-        if vec_a.len() != vec_b.len() {
-            return Err(JsValue::from_str("Vector dimensions must match"));
-        }
-        Ok(vec_a.iter().zip(vec_b.iter()).map(|(a, b)| a * b).sum())
-    }
-}`;
-
-  // Pre-fill input
-  if (!codeInput.value) {
-    codeInput.value = SAMPLE_JS;
-  }
-
-  sampleJsBtn.addEventListener('click', () => { codeInput.value = SAMPLE_JS; });
-  samplePythonBtn.addEventListener('click', () => { codeInput.value = SAMPLE_PYTHON; });
-  sampleRustBtn.addEventListener('click', () => { codeInput.value = SAMPLE_RUST; });
+  let currentMermaidCode = '';
 
   // Load Saved Theme
   const savedTheme = localStorage.getItem('docuforge-theme');
@@ -258,64 +176,18 @@ impl VectorMathEngine {
     renderMermaidDiagram();
   });
 
-  // Diagram Sub-Type Switching
-  function resetDiagBtns() {
-    [diagFlowBtn, diagSeqBtn, diagErBtn, diagClassBtn].forEach(b => {
-      b.style.borderColor = 'var(--border)';
-      b.style.color = 'var(--text-muted)';
-    });
-  }
-
-  diagFlowBtn.addEventListener('click', () => {
-    resetDiagBtns();
-    diagFlowBtn.style.borderColor = 'var(--neon-lime)';
-    diagFlowBtn.style.color = 'var(--neon-lime)';
-    currentDiagramType = 'flowchart';
-    generateMermaidCodeForType();
-  });
-
-  diagSeqBtn.addEventListener('click', () => {
-    resetDiagBtns();
-    diagSeqBtn.style.borderColor = 'var(--neon-magenta)';
-    diagSeqBtn.style.color = 'var(--neon-magenta)';
-    currentDiagramType = 'sequence';
-    generateMermaidCodeForType();
-  });
-
-  diagErBtn.addEventListener('click', () => {
-    resetDiagBtns();
-    diagErBtn.style.borderColor = 'var(--neon-purple)';
-    diagErBtn.style.color = 'var(--neon-purple)';
-    currentDiagramType = 'er';
-    generateMermaidCodeForType();
-  });
-
-  diagClassBtn.addEventListener('click', () => {
-    resetDiagBtns();
-    diagClassBtn.style.borderColor = 'var(--neon-lime)';
-    diagClassBtn.style.color = 'var(--neon-lime)';
-    currentDiagramType = 'class';
-    generateMermaidCodeForType();
-  });
-
-  function generateMermaidCodeForType() {
-    if (currentDiagramType === 'sequence') {
-      currentMermaidCode = `sequenceDiagram\n    autonumber\n    Client->>Express Server: Submit Code Payload\n    Express Server->>LLM Engine: Dispatch Context Prompt\n    LLM Engine-->>Express Server: Return Structured Doc\n    Express Server->>WASM SQLite: Persist History\n    Express Server-->>Client: Render Output View`;
-    } else if (currentDiagramType === 'er') {
-      currentMermaidCode = `erDiagram\n    USER ||--o{ DOCS_HISTORY : generates\n    USER {\n        int id PK\n        string name\n        string email\n    }\n    DOCS_HISTORY {\n        int id PK\n        string format\n        text raw_code\n        text generated_doc\n    }`;
-    } else if (currentDiagramType === 'class') {
-      currentMermaidCode = `classDiagram\n    class AuthController {\n        +DatabaseService db\n        +HashService hash\n        +login(email, password)\n        +generateToken(userId)\n    }\n    class DatabaseService {\n        +findUserByEmail(email)\n    }\n    AuthController --> DatabaseService`;
-    } else {
-      currentMermaidCode = `graph TD\n    Client["📱 Web Client / UI"] -->|"1. Submit Payload"| API["⚡ Express Server"]\n    API -->|"2. Dispatch to LLM"| NIM["🧠 Nemotron-4 LLM"]\n    NIM -->|"3. Return Structured Markdown"| API\n    API -->|"4. Persist Scan History"| DB[("🗄️ WASM SQLite DB")]\n    API -->|"5. Render Output"| Client`;
-    }
-    renderMermaidDiagram();
-  }
-
   async function renderMermaidDiagram() {
-    if (!window.mermaid) return;
+    mermaidTarget.textContent = currentMermaidCode || 'No generated diagram yet.';
+    copyMermaidBtn.disabled = !currentMermaidCode;
+    downloadSvgBtn.disabled = true;
+    if (!currentMermaidCode || !window.mermaid) return;
     try {
-      mermaidTarget.innerHTML = `<div class="mermaid">${currentMermaidCode}</div>`;
-      await mermaid.run({ nodes: [mermaidTarget.querySelector('.mermaid')] });
+      const diagram = document.createElement('div');
+      diagram.className = 'mermaid';
+      diagram.textContent = currentMermaidCode;
+      mermaidTarget.replaceChildren(diagram);
+      await mermaid.run({ nodes: [diagram] });
+      downloadSvgBtn.disabled = !diagram.querySelector('svg');
     } catch (err) {
       mermaidTarget.innerHTML = `<pre style="color:var(--neon-magenta);">${escapeHtml(currentMermaidCode)}</pre>`;
     }
@@ -376,6 +248,10 @@ impl VectorMathEngine {
       });
 
       const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Failed to generate documentation.');
+        return;
+      }
       currentResponseData = data;
 
       if (data.generatedDoc) {
@@ -392,10 +268,8 @@ impl VectorMathEngine {
 
         // Extract Mermaid block if present
         const mermaidMatch = data.generatedDoc.match(/```mermaid([\s\S]*?)```/);
-        if (mermaidMatch && mermaidMatch[1]) {
-          currentMermaidCode = mermaidMatch[1].trim();
-          renderMermaidDiagram();
-        }
+        currentMermaidCode = mermaidMatch?.[1]?.trim() || '';
+        renderMermaidDiagram();
       } else {
         alert('Failed to generate documentation.');
       }

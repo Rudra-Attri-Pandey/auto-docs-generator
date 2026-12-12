@@ -54,17 +54,9 @@
           <div class="header-actions" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <a href="https://www.producthunt.com/products/docuforge-ai?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-docuforge-ai" target="_blank" rel="noopener noreferrer"><img alt="DocuForge AI - Auto-generate docs, unit tests &amp; diagrams with Code RAG 📄 | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1217464&amp;theme=neutral&amp;t=1786198837592"></a>
             <button id="theme-toggle-btn" class="btn secondary btn-sm">🌙 Dark Mode</button>
-            <div class="status-badge live" id="ai-status-badge">NVIDIA Nemotron 340B Engine</div>
+            <div class="status-badge live" id="ai-status-badge">NVIDIA Nemotron</div>
           </div>
         </header>
-
-        <!-- Template Presets Row -->
-        <div style="display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap;">
-          <span style="font-size: 13px; font-weight: 700;" class="text-muted-theme">💡 Try Presets:</span>
-          <button id="sample-js-btn" class="btn secondary btn-sm">💻 Auth Controller (JS)</button>
-          <button id="sample-python-btn" class="btn secondary btn-sm">🐍 FastAPI Service (Python)</button>
-          <button id="sample-rust-btn" class="btn secondary btn-sm">⚙️ WASM Engine (Rust)</button>
-        </div>
 
         <div class="dashboard-grid">
           <!-- Input Panel -->
@@ -146,12 +138,6 @@
             <!-- Enhanced Visual Diagram View -->
             <div id="output-diagram-wrapper" class="markdown-body hidden">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                <div style="display: flex; gap: 6px;">
-                  <button id="diag-flow-btn" class="btn secondary btn-sm" style="border-color: var(--neon-lime); color: var(--neon-lime);">🏗️ Flowchart</button>
-                  <button id="diag-seq-btn" class="btn secondary btn-sm">🔄 Sequence</button>
-                  <button id="diag-er-btn" class="btn secondary btn-sm">🗄️ ER Schema</button>
-                  <button id="diag-class-btn" class="btn secondary btn-sm">🧩 Class Diagram</button>
-                </div>
                 <div style="display: flex; gap: 6px;">
                   <button id="copy-mermaid-btn" class="btn secondary btn-sm">📋 Copy Code</button>
                   <button id="download-svg-btn" class="btn secondary btn-sm">📥 Download SVG</button>
