@@ -25,3 +25,7 @@ deployment that carries real data. D-002 and D-003 are cheap. Do not commit
 ## 2026-12-12 · D-011
 
 Removed prefilled code and ungrounded documentation and diagrams. Existing user records remain in place.
+
+## 2026-12-12 · D-005
+
+Production uses Gemini. Route its configured credential to Google and cover that path with a mocked regression test.

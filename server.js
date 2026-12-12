@@ -70,11 +70,30 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, store: storeMode() });
 });
 
+function getDocumentationProvider(userApiKey) {
+  const override = typeof userApiKey === 'string' ? userApiKey.trim() : '';
+  const useGemini = override ? override.startsWith('AIza') : !process.env.NVIDIA_API_KEY;
+  const apiKey = override || (useGemini ? process.env.GEMINI_API_KEY : process.env.NVIDIA_API_KEY);
+  if (!apiKey) return null;
+
+  return useGemini ? {
+    name: 'Gemini',
+    apiKey,
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    model: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite'
+  } : {
+    name: 'NVIDIA',
+    apiKey,
+    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    model: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b'
+  };
+}
+
 // Helper LLM Prompt Formatter for 7 Format Types
 async function generateDocsWithLLM(code, format, userApiKey) {
-  const apiKey = userApiKey || process.env.NVIDIA_API_KEY || process.env.GEMINI_API_KEY;
+  const provider = getDocumentationProvider(userApiKey);
 
-  if (apiKey) {
+  if (provider) {
     try {
       const fetchFn = typeof fetch !== 'undefined' ? fetch : (await import('node-fetch')).default;
       const systemPrompt = `You are DocuForge AI, an enterprise-grade Lead Technical Writer & Principal Software Architect.
@@ -93,31 +112,34 @@ Instructions per format:
 - SECURITY: Conduct an OWASP Security & Vulnerability Audit. List potential vulnerabilities, sanitization risks, and fixes.
 - CHANGELOG: Generate a SemVer Release Changelog with Added, Fixed, and Security categories.`;
 
-      const response = await fetchFn('https://integrate.api.nvidia.com/v1/chat/completions', {
+      const response = await fetchFn(provider.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
+          'Authorization': `Bearer ${provider.apiKey}`
         },
         body: JSON.stringify({
-          model: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b',
+          model: provider.model,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: `Source Code / Input:\n\n${code}` }
           ],
           temperature: 0.2,
           max_tokens: 3000
-        })
+        }),
+        signal: AbortSignal.timeout(20000)
       });
 
-      if (response.ok) {
+      if (!response.ok) {
+        console.warn('Documentation provider rejected request:', provider.name, response.status);
+      } else {
         const data = await response.json();
         if (data.choices && data.choices[0]?.message?.content) {
           return data.choices[0].message.content.trim();
         }
       }
     } catch (err) {
-      console.warn('Documentation provider request failed:', err.message);
+      console.warn('Documentation provider request failed:', provider.name, err.name);
     }
   }
 
@@ -365,9 +387,9 @@ app.post('/api/rag/query-docs', async (req, res) => {
     const contextStr = topMatches.map((m, idx) => `[Source ${idx + 1} - ${m.format} - ${m.title}]:\n${m.chunk_text}`).join('\n\n');
 
     let answerText = '';
-    const apiKey = process.env.NVIDIA_API_KEY || process.env.GEMINI_API_KEY;
+    const provider = getDocumentationProvider();
 
-    if (apiKey) {
+    if (provider) {
       try {
         const fetchFn = typeof fetch !== 'undefined' ? fetch : (await import('node-fetch')).default;
         const ragPrompt = `You are DocuForge AI Code Assistant.
@@ -379,14 +401,14 @@ ${contextStr}
 
 Developer Question: ${query}`;
 
-        const llmRes = await fetchFn('https://integrate.api.nvidia.com/v1/chat/completions', {
+        const llmRes = await fetchFn(provider.url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
+            'Authorization': `Bearer ${provider.apiKey}`
           },
           body: JSON.stringify({
-            model: 'nvidia/nemotron-4-340b-instruct',
+            model: provider.model,
             messages: [{ role: 'user', content: ragPrompt }],
             temperature: 0.1,
             max_tokens: 1500

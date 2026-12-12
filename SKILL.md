@@ -33,4 +33,4 @@ npm start
 ## License
 MIT License 2026 — VoidReformer
 
-Documentation generation returns 503 when an AI provider cannot produce an answer. NVIDIA_MODEL can override the default NVIDIA generation model.
+Documentation generation returns 503 when an AI provider cannot produce an answer. NVIDIA_API_KEY routes requests to NVIDIA and GEMINI_API_KEY routes them to Gemini. NVIDIA_MODEL and GEMINI_MODEL override their respective defaults.
