@@ -81,11 +81,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Load Saved Profile
-  const savedName = localStorage.getItem('docuforge-username') || 'Dev Workspace';
-  const savedApiKey = localStorage.getItem('docuforge-apikey') || '';
+  // Do not read legacy browser-stored credentials or identity into another account.
+  const savedName = 'Dev Workspace';
+  let pageApiKey = '';
   userDisplayName.textContent = savedName;
   modalUserName.value = savedName;
-  modalApiKey.value = savedApiKey;
+  modalApiKey.value = '';
   userAvatarInitial.textContent = savedName.charAt(0).toUpperCase();
 
   // Modal Handlers
@@ -98,8 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
   saveProfileBtn.addEventListener('click', () => {
     const newName = modalUserName.value.trim() || 'Dev Workspace';
     const newKey = modalApiKey.value.trim();
-    localStorage.setItem('docuforge-username', newName);
-    localStorage.setItem('docuforge-apikey', newKey);
+    pageApiKey = newKey;
     userDisplayName.textContent = newName;
     userAvatarInitial.textContent = newName.charAt(0).toUpperCase();
     profileModal.classList.add('hidden');
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
     generateBtn.disabled = true;
     generateBtn.textContent = '⚡ Forging Enterprise Docs...';
 
-    const userKey = localStorage.getItem('docuforge-apikey') || '';
+    const userKey = pageApiKey;
 
     try {
       const response = await fetch('/api/generate-docs', {
