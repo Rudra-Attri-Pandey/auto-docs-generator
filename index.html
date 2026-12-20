@@ -45,6 +45,7 @@
 
     <!-- Main Content Area -->
     <main class="main-content">
+      <div id="vr-account" hidden style="text-align:right;margin-bottom:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
       <!-- DASHBOARD VIEW -->
       <div id="view-dashboard-container">
         <header class="header">
@@ -57,7 +58,7 @@
             <button id="theme-toggle-btn" class="btn secondary btn-sm">🌙 Dark Mode</button>
             <div class="status-badge live" id="ai-status-badge">NVIDIA Nemotron</div>
           </div>
-        <div id="vr-account" hidden><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div></header>
+        </header>
 
         <div class="dashboard-grid">
           <!-- Input Panel -->
@@ -266,13 +267,11 @@
 
         <label style="font-size: 0.85rem; font-weight: 600;">Custom NVIDIA / Gemini API Key (Optional)</label>
         <input type="password" id="modal-api-key" class="modal-input" placeholder="nvapi-xxx or AIzaSy-xxx">
-        <p style="font-size: 0.75rem; color: var(--text-muted);">Custom keys are stored safely in local browser storage.</p>
+        <p style="font-size: 0.75rem; color: var(--text-muted);">Custom keys are kept in memory only for this page. They must be re-entered after a reload or sign-out.</p>
 
         <div style="background: rgba(122, 73, 255, 0.15); border: 1px solid var(--neon-purple); padding: 1rem; border-radius: var(--radius-sm); margin-top: 10px;">
           <h4 style="font-size: 0.9rem; color: var(--neon-lime);">🛡️ Operational Status</h4>
-          <p style="font-size: 0.8rem; margin-top: 4px;">Engine Status: <strong style="color: var(--neon-lime);">ACTIVE</strong></p>
-          <p style="font-size: 0.8rem;">JWT Token Validated: <strong style="color: var(--neon-lime);">TRUE</strong></p>
-          <p style="font-size: 0.8rem;">WASM SQLite Storage: <strong style="color: var(--neon-lime);">PERSISTED</strong></p>
+          <p style="font-size: 0.8rem; margin-top: 4px;">Generation and storage availability depend on server configuration. Check the result of each request.</p>
         </div>
 
         <button id="save-profile-btn" class="btn primary" style="width: 100%; margin-top: 10px;">Save Profile Settings</button>
