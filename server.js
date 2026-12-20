@@ -1,3 +1,4 @@
+const firebaseAuth = require('./firebase-auth');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -43,6 +44,11 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+app.use((req,res,next)=>{let p;try{p=decodeURIComponent(req.path);}catch{return res.sendStatus(400);}return /(^|\/)(firebase-auth|firebase-token)\.js$|account-schema\.sql$/i.test(p)?res.sendStatus(404):next();});
+firebaseAuth.install(app,{requireAccount:req=>!['/health','/api/health','/styles.css','/app.js','/logo.svg','/logo.jpg','/logo.png','/favicon.ico'].includes(req.path),storageReady:require('./supabase').storageReady});
+app.use('/auth',(_req,res)=>res.sendStatus(404));
+app.use('/api/auth',(req,res,next)=>firebaseAuth.enabled&&req.method==='POST'?res.status(410).json({error:'Use Google sign-in instead.'}):next());
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {
