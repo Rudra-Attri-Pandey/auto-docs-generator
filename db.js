@@ -66,6 +66,7 @@ async function getDB() {
         format TEXT NOT NULL,
         raw_code TEXT NOT NULL,
         generated_doc TEXT NOT NULL,
+        owner_id TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
 
@@ -76,9 +77,14 @@ async function getDB() {
         format TEXT NOT NULL,
         chunk_text TEXT NOT NULL,
         vector_json TEXT NOT NULL,
+        owner_id TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    // Backfill owner_id column for existing databases (no-op if column exists)
+    try { db.run('ALTER TABLE docs_history ADD COLUMN owner_id TEXT'); } catch {}
+    try { db.run('ALTER TABLE doc_vectors ADD COLUMN owner_id TEXT'); } catch {}
 
     saveDB();
     return db;
@@ -137,31 +143,34 @@ function saveDB() {
 }
 
 // Insert one docs-history row. Returns the stored row.
-async function insertDocHistory(entry) {
+async function insertDocHistory(entry, ownerId) {
   if (sbConfigured()) {
     return sbInsert(T_DOCS, {
       title: entry.title,
       format: entry.format,
       raw_code: entry.raw_code,
-      generated_doc: entry.generated_doc
+      generated_doc: entry.generated_doc,
+      owner_id: ownerId || null
     });
   }
   const database = await getDB();
   database.run(
-    `INSERT INTO docs_history (title, format, raw_code, generated_doc) VALUES (?, ?, ?, ?)`,
-    [entry.title, entry.format, entry.raw_code, entry.generated_doc]
+    `INSERT INTO docs_history (title, format, raw_code, generated_doc, owner_id) VALUES (?, ?, ?, ?, ?)`,
+    [entry.title, entry.format, entry.raw_code, entry.generated_doc, ownerId || null]
   );
   saveDB();
   return { title: entry.title, format: entry.format };
 }
 
 // List recent docs-history rows (newest first).
-async function listDocHistory(limit = 20) {
+async function listDocHistory(limit = 20, ownerId) {
   if (sbConfigured()) {
-    return sbList(T_DOCS, { order: 'created_at.desc,id.asc', limit });
+    const filter = ownerId ? { owner_id: `eq.${ownerId}` } : {};
+    return sbList(T_DOCS, { ...filter, order: 'created_at.desc,id.asc', limit });
   }
   const database = await getDB();
-  const res = database.exec(`SELECT * FROM docs_history ORDER BY id DESC LIMIT ${Number(limit) || 20}`);
+  const sql = ownerId ? `SELECT * FROM docs_history WHERE owner_id = '${ownerId}' ORDER BY id DESC LIMIT ${Number(limit) || 20}` : `SELECT * FROM docs_history ORDER BY id DESC LIMIT ${Number(limit) || 20}`;
+  const res = database.exec(sql);
   if (!res || res.length === 0 || !res[0].values) return [];
 
   const columns = res[0].columns;
@@ -173,19 +182,24 @@ async function listDocHistory(limit = 20) {
 }
 
 // Delete one docs-history row by id.
-async function deleteDocHistory(id) {
+async function deleteDocHistory(id, ownerId) {
   if (sbConfigured()) {
-    await sbRequest(T_DOCS, { method: 'DELETE', params: { id: `eq.${id}` } });
+    const params = ownerId ? { id: `eq.${id}`, owner_id: `eq.${ownerId}` } : { id: `eq.${id}` };
+    await sbRequest(T_DOCS, { method: 'DELETE', params });
     return;
   }
   const database = await getDB();
-  database.run(`DELETE FROM docs_history WHERE id = ?`, [id]);
+  if (ownerId) {
+    database.run(`DELETE FROM docs_history WHERE id = ? AND owner_id = ?`, [id, ownerId]);
+  } else {
+    database.run(`DELETE FROM docs_history WHERE id = ?`, [id]);
+  }
   saveDB();
 }
 
 // Store RAG vectors. In Supabase mode vector_json is jsonb: the array is stored
 // directly (not stringified); in SQLite mode it stays JSON text (legacy).
-async function saveDocVectors(entries) {
+async function saveDocVectors(entries, ownerId) {
   if (sbConfigured()) {
     for (const entry of entries) {
       await sbInsert(T_VECTORS, {
@@ -193,7 +207,8 @@ async function saveDocVectors(entries) {
         title: entry.title || 'Code Snippet',
         format: entry.format || 'RAW_CODE',
         chunk_text: entry.chunk_text,
-        vector_json: entry.vector
+        vector_json: entry.vector,
+        owner_id: ownerId || null
       });
     }
     return;
@@ -201,16 +216,17 @@ async function saveDocVectors(entries) {
   const database = await getDB();
   for (const entry of entries) {
     database.run(
-      `INSERT INTO doc_vectors (doc_id, title, format, chunk_text, vector_json) VALUES (?, ?, ?, ?, ?)`,
-      [entry.doc_id, entry.title || 'Code Snippet', entry.format || 'RAW_CODE', entry.chunk_text, JSON.stringify(entry.vector)]
+      `INSERT INTO doc_vectors (doc_id, title, format, chunk_text, vector_json, owner_id) VALUES (?, ?, ?, ?, ?, ?)`,
+      [entry.doc_id, entry.title || 'Code Snippet', entry.format || 'RAW_CODE', entry.chunk_text, JSON.stringify(entry.vector), ownerId || null]
     );
   }
   saveDB();
 }
 
-async function getDocVectors() {
+async function getDocVectors(ownerId) {
   if (sbConfigured()) {
-    const rows = await sbList(T_VECTORS, { order: 'created_at.desc,id.asc' });
+    const filter = ownerId ? { owner_id: `eq.${ownerId}` } : {};
+    const rows = await sbList(T_VECTORS, { ...filter, order: 'created_at.desc,id.asc' });
     return rows.map(r => ({
       id: r.id,
       doc_id: r.doc_id,
@@ -222,7 +238,8 @@ async function getDocVectors() {
     }));
   }
   const database = await getDB();
-  const res = database.exec(`SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors ORDER BY id DESC`);
+  const sql = ownerId ? `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors WHERE owner_id = '${ownerId}' ORDER BY id DESC` : `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors ORDER BY id DESC`;
+  const res = database.exec(sql);
   if (!res || res.length === 0 || !res[0].values) return [];
   
   return res[0].values.map(row => ({
@@ -236,14 +253,18 @@ async function getDocVectors() {
   }));
 }
 
-async function clearDocVectors() {
+async function clearDocVectors(ownerId) {
   if (sbConfigured()) {
-    // 'not.is.null' matches every row: explicit filter for a bulk delete.
-    await sbRequest(T_VECTORS, { method: 'DELETE', params: { id: 'not.is.null' } });
+    const params = ownerId ? { owner_id: `eq.${ownerId}` } : { id: 'not.is.null' };
+    await sbRequest(T_VECTORS, { method: 'DELETE', params });
     return;
   }
   const database = await getDB();
-  database.run(`DELETE FROM doc_vectors`);
+  if (ownerId) {
+    database.run(`DELETE FROM doc_vectors WHERE owner_id = ?`, [ownerId]);
+  } else {
+    database.run(`DELETE FROM doc_vectors`);
+  }
   saveDB();
 }
 
