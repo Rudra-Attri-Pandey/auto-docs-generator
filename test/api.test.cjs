@@ -64,3 +64,18 @@ test('generation sends the configured Gemini credential only to Google', async (
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+
+test('Account toolbar is global and optional keys are page-memory only', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+  assert.equal((html.match(/id="vr-account"/g) || []).length, 1);
+  assert.ok(html.indexOf('id="vr-account"') < html.indexOf('id="view-dashboard-container"'));
+  assert.doesNotMatch(js, /localStorage\.(getItem|setItem)\(['"]docuforge-(apikey|username)['"]/);
+  assert.match(js, /let pageApiKey = ''/);
+  assert.match(js, /const userKey = pageApiKey/);
+  assert.doesNotMatch(html, /JWT Token Validated:|WASM SQLite Storage:|stored safely in local browser storage/);
+  assert.doesNotThrow(() => new (require('node:vm').Script)(js));
+});

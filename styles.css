@@ -275,6 +275,7 @@ body {
   gap: 2rem;
   max-width: 1440px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -310,10 +311,10 @@ body {
   font-weight: 700;
   padding: 0.5rem 1.2rem;
   border-radius: 50px;
-  background: rgba(227, 255, 40, 0.1);
-  color: var(--neon-lime);
-  border: 1px solid rgba(227, 255, 40, 0.3);
-  box-shadow: 0 0 15px rgba(227, 255, 40, 0.15);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
 }
 
 .status-badge::before {
@@ -321,6 +322,18 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background-color: var(--text-muted);
+  box-shadow: none;
+}
+
+.status-badge.live {
+  background: rgba(227, 255, 40, 0.1);
+  color: var(--neon-lime);
+  border-color: rgba(227, 255, 40, 0.3);
+  box-shadow: 0 0 15px rgba(227, 255, 40, 0.15);
+}
+
+.status-badge.live::before {
   background-color: var(--neon-lime);
   box-shadow: 0 0 10px var(--neon-lime);
 }
@@ -636,12 +649,130 @@ body.light-theme .modal-input {
 }
 
 /* Responsive */
+.mobile-nav-bar,
+.mobile-nav-drawer,
+.mobile-nav-overlay {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .app-container {
     grid-template-columns: 1fr;
   }
   .sidebar {
     display: none;
+  }
+  .mobile-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--bg-surface, #0f0f12);
+    border-bottom: 1px solid var(--border-color, #333);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .mobile-nav-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .menu-icon {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--text-main, #fff);
+    border-radius: 2px;
+  }
+  .mobile-nav-brand {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text-main, #fff);
+  }
+  .mobile-nav-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 280px;
+    height: 100vh;
+    background: var(--bg-surface, #0f0f12);
+    border-right: 1px solid var(--border-color, #333);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+  }
+  .mobile-nav-drawer[aria-hidden="false"] {
+    transform: translateX(0);
+  }
+  .mobile-nav-overlay {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .mobile-nav-overlay[aria-hidden="false"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mobile-nav-drawer-header {
+    padding: 1rem;
+    display: flex;
+    justify-content: flex-end;
+    border-bottom: 1px solid var(--border-color, #333);
+  }
+  .mobile-nav-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-muted, #888);
+  }
+  .mobile-nav-menu {
+    flex: 1;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+  }
+  .mobile-nav-item {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--text-main, #fff);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .mobile-nav-item.active {
+    background: var(--neon-purple, #7a49ff);
+    color: #fff;
+  }
+  .mobile-nav-item:not(.active):hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .mobile-nav-footer {
+    padding: 1rem;
+    border-top: 1px solid var(--border-color, #333);
   }
 }
 
@@ -736,8 +867,30 @@ body.light-theme .modal-input {
 
 /* Mobile RAG & Touch UX Optimizations (< 768px) */
 @media (max-width: 768px) {
+  #view-rag-container,
+  #view-rag-container .card,
+  #view-rag-container .header > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #view-rag-container .rag-header-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
   #view-rag-container > div:first-of-type {
     grid-template-columns: 1fr !important;
+  }
+
+  #view-rag-container .rag-search-row {
+    flex-direction: column;
+  }
+
+  #view-rag-container .rag-search-row input,
+  #view-rag-container .rag-search-row button {
+    width: 100%;
+    min-width: 0;
   }
   
   #rag-citations-grid {

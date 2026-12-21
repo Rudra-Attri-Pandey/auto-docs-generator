@@ -1,3 +1,4 @@
+const firebaseAuth = require('./firebase-auth');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -33,16 +34,38 @@ app.use((req, res, next) => {
   next();
 });
 // Block source/config files from being served over HTTP (defense in depth).
+// Decode URL-encoded paths to prevent bypass via /%73erver.js etc.
 app.use((req, res, next) => {
-  if (/(^|\/)(server|supabase|db)\.js$/i.test(req.path)
-    || /(^|\/)package(-lock)?\.json$/i.test(req.path)
-    || /(^|\/)\.env(\.|$)/i.test(req.path)
-    || /(^|\/)vercel\.json$/i.test(req.path)
-    || /(^|\/)\.git/i.test(req.path)) {
+  let safePath;
+  try { safePath = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
+  if (/(^|\/)(server|supabase|db|firebase-auth|firebase-token)\.js$/i.test(safePath)
+    || /(^|\/)package(-lock)?\.json$/i.test(safePath)
+    || /(^|\/)\.env(\.|$)/i.test(safePath)
+    || /(^|\/)vercel\.json$/i.test(safePath)
+    || /(^|\/)\.git/i.test(safePath)
+    || /(^|\/)account-schema\.sql$/i.test(safePath)
+    || /(^|\/)FIREBASE-AUTH-ROLLOUT\.md$/i.test(safePath)
+    || /(^|\/)test\//i.test(safePath)
+    || /(^|\/)docs\//i.test(safePath)
+    || /(^|\/)(AGENTS|ROOM|SKILL|llms)\.md$/i.test(safePath)
+    || /(^|\/)llms\.txt$/i.test(safePath)) {
     return res.status(404).send('Not found');
   }
   next();
 });
+
+firebaseAuth.install(app,{requireAccount:req=>!['/health','/api/health','/styles.css','/app.js','/logo.svg','/logo.jpg','/logo.png','/favicon.ico'].includes(req.path),storageReady:require('./supabase').storageReady});
+app.use('/auth',(_req,res)=>res.sendStatus(404));
+app.use('/api/auth',(req,res,next)=>firebaseAuth.enabled&&req.method==='POST'?res.status(410).json({error:'Use Google sign-in instead.'}):next());
+
+// --- Auth Middleware ---
+function requireAuth(req, res, next) {
+  if (firebaseAuth.enabled) {
+    if (req.user) return next();
+    return res.status(401).json({ error: 'Sign in with Google to continue.' });
+  }
+  return next();
+}
 app.use(express.static(path.join(__dirname)));
 
 app.get('/', (req, res) => {
@@ -147,7 +170,7 @@ const DOC_FORMAT_INSTRUCTIONS = Object.freeze({
   security: 'Describe potential risks supported by the source and ways to address them.',
   changelog: 'Summarize only changes shown in the supplied input. Use an Unreleased heading when version or date is unknown.'
 });
-app.post('/api/generate-docs', async (req, res) => {
+app.post('/api/generate-docs', requireAuth, async (req, res) => {
   try {
     const { code, format = 'readme', title = 'Code Module', userApiKey } = req.body;
     if (typeof code !== 'string' || !code.trim()) {
@@ -159,6 +182,8 @@ app.post('/api/generate-docs', async (req, res) => {
     if (typeof format !== 'string' || !Object.hasOwn(DOC_FORMAT_INSTRUCTIONS, format)) {
       return res.status(400).json({ error: `Invalid format. Must be one of: ${Object.keys(DOC_FORMAT_INSTRUCTIONS).join(', ')}` });
     }
+
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
 
     const generatedDoc = await generateDocsWithLLM(code, format, userApiKey);
     if (!generatedDoc) {
@@ -172,13 +197,12 @@ app.post('/api/generate-docs', async (req, res) => {
         format,
         raw_code: code,
         generated_doc: generatedDoc
-      });
-      // Auto-index code & doc into RAG Vector Store (async, errors handled)
-      autoIndexDocInVectorStore(code, format, generatedDoc).catch(err =>
-        console.warn('Background auto-indexing failed:', err.message)
-      );
+      }, ownerId);
+      // Auto-index code & doc into RAG Vector Store
+      await autoIndexDocInVectorStore(code, format, generatedDoc, ownerId);
     } catch (dbErr) {
-      console.warn('DB Save warning:', dbErr.message);
+      console.error('DB Save error:', dbErr.message);
+      return res.status(500).json({ error: 'Failed to save documentation. Please try again.' });
     }
 
     // Build structured JSON schema representation
@@ -207,22 +231,24 @@ app.post('/api/generate-docs', async (req, res) => {
   }
 });
 
-app.get('/api/history', async (req, res) => {
+app.get('/api/history', requireAuth, async (req, res) => {
   try {
-    const items = await listDocHistory(20);
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
+    const items = await listDocHistory(20, ownerId);
     res.json(items);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch history' });
   }
 });
 
-app.delete('/api/history/:id', async (req, res) => {
+app.delete('/api/history/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     if (!id || typeof id !== 'string' || id.length > 64 || !/^[A-Za-z0-9_-]+$/.test(id)) {
       return res.status(400).json({ error: 'Invalid history id' });
     }
-    await deleteDocHistory(id);
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
+    await deleteDocHistory(id, ownerId);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete entry' });
@@ -281,7 +307,7 @@ function cosineSimilarity(vecA, vecB) {
 }
 
 // Auto-index function for generated docs
-async function autoIndexDocInVectorStore(code, format, doc) {
+async function autoIndexDocInVectorStore(code, format, doc, ownerId) {
   try {
     const docId = `DOC_${Date.now()}`;
     const chunks = [];
@@ -312,7 +338,7 @@ async function autoIndexDocInVectorStore(code, format, doc) {
     }
 
     if (chunks.length > 0) {
-      await saveDocVectors(chunks);
+      await saveDocVectors(chunks, ownerId);
     }
   } catch (err) {
     console.warn('Background auto-indexing failed:', err.message);
@@ -320,8 +346,9 @@ async function autoIndexDocInVectorStore(code, format, doc) {
 }
 
 // RAG Endpoint 1: Index Code & Docs Batch
-app.post('/api/rag/index-code', async (req, res) => {
+app.post('/api/rag/index-code', requireAuth, async (req, res) => {
   try {
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
     const { code_text, format, title } = req.body;
     if (!code_text || !code_text.trim()) {
       return res.status(400).json({ error: 'Code or documentation text is required' });
@@ -342,7 +369,7 @@ app.post('/api/rag/index-code', async (req, res) => {
       });
     }
 
-    await saveDocVectors(chunks);
+    await saveDocVectors(chunks, ownerId);
 
     res.json({
       success: true,
@@ -356,8 +383,9 @@ app.post('/api/rag/index-code', async (req, res) => {
 });
 
 // RAG Endpoint 2: Query Codebase & Technical Docs
-app.post('/api/rag/query-docs', async (req, res) => {
+app.post('/api/rag/query-docs', requireAuth, async (req, res) => {
   try {
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
     const { query, top_k } = req.body;
     if (!query || !query.trim()) {
       return res.status(400).json({ error: 'Natural language query is required' });
@@ -365,7 +393,7 @@ app.post('/api/rag/query-docs', async (req, res) => {
 
     const k = parseInt(top_k) || 5;
     const queryVector = generateDocVector(query);
-    const allVectors = await getDocVectors();
+    const allVectors = await getDocVectors(ownerId);
 
     if (allVectors.length === 0) {
       return res.json({
@@ -412,7 +440,8 @@ Developer Question: ${query}`;
             messages: [{ role: 'user', content: ragPrompt }],
             temperature: 0.1,
             max_tokens: 1500
-          })
+          }),
+          signal: AbortSignal.timeout(20000)
         });
 
         if (llmRes.ok) {
@@ -454,9 +483,10 @@ Developer Question: ${query}`;
 });
 
 // RAG Endpoint 3: Stats
-app.get('/api/rag/stats', async (req, res) => {
+app.get('/api/rag/stats', requireAuth, async (req, res) => {
   try {
-    const allVectors = await getDocVectors();
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
+    const allVectors = await getDocVectors(ownerId);
     res.json({
       success: true,
       totalIndexed: allVectors.length,
@@ -468,9 +498,10 @@ app.get('/api/rag/stats', async (req, res) => {
 });
 
 // RAG Endpoint 4: Clear DB
-app.post('/api/rag/clear', async (req, res) => {
+app.post('/api/rag/clear', requireAuth, async (req, res) => {
   try {
-    await clearDocVectors();
+    const ownerId = firebaseAuth.enabled ? req.user.id : null;
+    await clearDocVectors(ownerId);
     res.json({ success: true, message: 'RAG Code Vector DB cleared successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear RAG database' });

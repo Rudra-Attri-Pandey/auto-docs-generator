@@ -10,10 +10,39 @@
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <link rel="stylesheet" href="styles.css">
+  <style>body:has(#vr-account:not([hidden])) #local-storage-note { display: none !important; }</style>
 </head>
 <body>
-  <div style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Demo mode — your data lives in temporary storage and resets when the server restarts or redeploys.</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
+  <div id="local-storage-note" style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Local-only or temporary storage may reset after a server restart or redeploy.</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
   <div class="app-container">
+    <!-- Mobile Navigation Bar (shown at <= 1024px) -->
+    <nav class="mobile-nav-bar">
+      <button class="mobile-nav-toggle" aria-label="Open navigation" aria-expanded="false">
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+      </button>
+      <div class="mobile-nav-brand">DocuForge AI</div>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav-drawer" aria-hidden="true">
+      <div class="mobile-nav-drawer-header">
+        <button class="mobile-nav-close" aria-label="Close navigation">✕</button>
+      </div>
+      <nav class="mobile-nav-menu">
+        <button class="mobile-nav-item active" data-view="dashboard"><span class="icon">📄</span> Doc Generator</button>
+        <button class="mobile-nav-item" data-view="rag"><span class="icon">🧠</span> Ask Code RAG</button>
+        <button class="mobile-nav-item" data-view="history"><span class="icon">💼</span> Saved Library</button>
+      </nav>
+      <div class="mobile-nav-footer">
+        <button type="button" id="mobile-profile-trigger" class="mobile-nav-item"><span class="icon">⚙️</span> Profile &amp; Settings</button>
+        <div id="vr-account-mobile" hidden style="text-align:right;margin-top:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
+      </div>
+    </div>
+
+    <div class="mobile-nav-overlay" aria-hidden="true"></div>
+
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <div>
@@ -44,6 +73,7 @@
 
     <!-- Main Content Area -->
     <main class="main-content">
+      <div id="vr-account" hidden style="text-align:right;margin-bottom:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
       <!-- DASHBOARD VIEW -->
       <div id="view-dashboard-container">
         <header class="header">
@@ -54,7 +84,7 @@
           <div class="header-actions" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <a href="https://www.producthunt.com/products/docuforge-ai?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-docuforge-ai" target="_blank" rel="noopener noreferrer"><img alt="DocuForge AI - Auto-generate docs, unit tests &amp; diagrams with Code RAG 📄 | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1217464&amp;theme=neutral&amp;t=1786198837592"></a>
             <button id="theme-toggle-btn" class="btn secondary btn-sm">🌙 Dark Mode</button>
-            <div class="status-badge live" id="ai-status-badge">NVIDIA Nemotron</div>
+            <div class="status-badge" id="ai-status-badge">Not configured</div>
           </div>
         </header>
 
@@ -163,7 +193,7 @@
             <h1>🧠 Ask Code RAG Engine</h1>
             <p>Perform semantic vector queries & architectural Q&A across your codebase and generated docs with exact code citations.</p>
           </div>
-          <div style="display: flex; gap: 10px; align-items: center;">
+          <div class="rag-header-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <span class="badge" id="rag-indexed-badge" style="background: rgba(122, 73, 255, 0.2); color: var(--neon-purple); border: 1px solid var(--neon-purple); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700;">RAG Ready (<span id="rag-count-num">0</span> Chunks)</span>
             <button id="clear-rag-btn" class="btn secondary" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">🗑️ Clear RAG DB</button>
           </div>
@@ -176,8 +206,8 @@
             <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--neon-purple);">🔍 Search Codebase & Ask Technical Questions</h3>
             
             <div style="margin-bottom: 1rem;">
-              <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <input type="text" id="rag-query-input" placeholder="e.g. How does authentication work? or Where is the database initialized?" style="flex: 1; padding: 12px 16px; border-radius: 8px; background: rgba(11, 7, 25, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 0.95rem;" />
+              <div class="rag-search-row" style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+                <input type="text" id="rag-query-input" placeholder="e.g. How does authentication work? or Where is the database initialized?" style="flex: 1; min-width: 0; padding: 12px 16px; border-radius: 8px; background: rgba(11, 7, 25, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 0.95rem;" />
                 <button id="rag-search-btn" class="btn primary" style="padding: 12px 24px; white-space: nowrap;">🔍 Ask RAG AI</button>
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -226,8 +256,8 @@
         <!-- Citations / Retrieved Code Grid -->
         <section class="card">
           <h3 style="font-size: 1.05rem; margin-bottom: 1rem; color: var(--neon-purple);">📌 Retrieved Source Citations & Match Confidence</h3>
-          <div id="rag-citations-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem;">
-            <div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: span 3;">Submit a RAG query above to inspect matching code and documentation citations.</div>
+          <div id="rag-citations-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
+            <div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: 1 / -1;">Submit a RAG query above to inspect matching code and documentation citations.</div>
           </div>
         </section>
       </div>
@@ -265,13 +295,11 @@
 
         <label style="font-size: 0.85rem; font-weight: 600;">Custom NVIDIA / Gemini API Key (Optional)</label>
         <input type="password" id="modal-api-key" class="modal-input" placeholder="nvapi-xxx or AIzaSy-xxx">
-        <p style="font-size: 0.75rem; color: var(--text-muted);">Custom keys are stored safely in local browser storage.</p>
+        <p style="font-size: 0.75rem; color: var(--text-muted);">Custom keys are kept in memory only for this page. They must be re-entered after a reload or sign-out.</p>
 
         <div style="background: rgba(122, 73, 255, 0.15); border: 1px solid var(--neon-purple); padding: 1rem; border-radius: var(--radius-sm); margin-top: 10px;">
           <h4 style="font-size: 0.9rem; color: var(--neon-lime);">🛡️ Operational Status</h4>
-          <p style="font-size: 0.8rem; margin-top: 4px;">Engine Status: <strong style="color: var(--neon-lime);">ACTIVE</strong></p>
-          <p style="font-size: 0.8rem;">JWT Token Validated: <strong style="color: var(--neon-lime);">TRUE</strong></p>
-          <p style="font-size: 0.8rem;">WASM SQLite Storage: <strong style="color: var(--neon-lime);">PERSISTED</strong></p>
+          <p style="font-size: 0.8rem; margin-top: 4px;">Generation and storage availability depend on server configuration. Check the result of each request.</p>
         </div>
 
         <button id="save-profile-btn" class="btn primary" style="width: 100%; margin-top: 10px;">Save Profile Settings</button>
@@ -280,5 +308,6 @@
   </div>
 
   <script src="app.js"></script>
+<script src="/auth/account.js" defer></script>
 </body>
 </html>

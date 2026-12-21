@@ -27,7 +27,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
