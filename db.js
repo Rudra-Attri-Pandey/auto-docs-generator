@@ -158,8 +158,12 @@ async function insertDocHistory(entry, ownerId) {
     `INSERT INTO docs_history (title, format, raw_code, generated_doc, owner_id) VALUES (?, ?, ?, ?, ?)`,
     [entry.title, entry.format, entry.raw_code, entry.generated_doc, ownerId || null]
   );
+  const idStmt = database.prepare('SELECT last_insert_rowid() AS id');
+  idStmt.step();
+  const idRow = idStmt.getAsObject();
+  idStmt.free();
   saveDB();
-  return { title: entry.title, format: entry.format };
+  return { id: idRow.id, title: entry.title, format: entry.format };
 }
 
 // List recent docs-history rows (newest first).

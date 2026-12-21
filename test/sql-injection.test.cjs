@@ -12,7 +12,7 @@ const express=require('express');
 const fs=require('node:fs');
 const path=require('node:path');
 
-function withEnv(vars, fn) {
+async function withEnv(vars, fn) {
   const saved = {};
   for (const k of Object.keys(vars)) saved[k] = process.env[k];
   for (const [k, v] of Object.entries(vars)) process.env[k] = v;
@@ -20,7 +20,7 @@ function withEnv(vars, fn) {
     const rp = require.resolve(m);
     if (require.cache[rp]) delete require.cache[rp];
   }
-  try { return fn(); } finally {
+  try { return await fn(); } finally {
     for (const k of Object.keys(vars)) {
       if (saved[k] === undefined) delete process.env[k];
       else process.env[k] = saved[k];
@@ -49,9 +49,11 @@ test('two-account data isolation via db.js owner_id scoping',async()=>{
 
     const docAId = await db.insertDocHistory({title:'Doc A',format:'readme',raw_code:'code A',generated_doc:'doc A'},'uid-alice');
     assert.ok(docAId);
+    assert.equal(typeof docAId.id, 'number', 'insertDocHistory must return numeric id');
 
     const docBId = await db.insertDocHistory({title:'Doc B',format:'readme',raw_code:'code B',generated_doc:'doc B'},'uid-bob');
     assert.ok(docBId);
+    assert.equal(typeof docBId.id, 'number', 'insertDocHistory must return numeric id');
 
     const docsA = await db.listDocHistory(20,'uid-alice');
     assert.equal(docsA.length,1);
@@ -61,11 +63,11 @@ test('two-account data isolation via db.js owner_id scoping',async()=>{
     assert.equal(docsB.length,1);
     assert.equal(docsB[0].title,'Doc B');
 
-    await db.deleteDocHistory(docBId,'uid-alice');
+    await db.deleteDocHistory(docBId.id,'uid-alice');
     const docsBAfter = await db.listDocHistory(20,'uid-bob');
     assert.equal(docsBAfter.length,1,'Doc B should not be deleted by Account A');
 
-    await db.deleteDocHistory(docAId,'uid-alice');
+    await db.deleteDocHistory(docAId.id,'uid-alice');
     const docsAAfter = await db.listDocHistory(20,'uid-alice');
     assert.equal(docsAAfter.length,0,'Doc A should be deleted by Account A');
   } finally {
