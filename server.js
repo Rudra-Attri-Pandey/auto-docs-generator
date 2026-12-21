@@ -34,22 +34,26 @@ app.use((req, res, next) => {
   next();
 });
 // Block source/config files from being served over HTTP (defense in depth).
+// Decode URL-encoded paths to prevent bypass via /%73erver.js etc.
 app.use((req, res, next) => {
-  if (/(^|\/)(server|supabase|db|firebase-auth|firebase-token)\.js$/i.test(req.path)
-    || /(^|\/)package(-lock)?\.json$/i.test(req.path)
-    || /(^|\/)\.env(\.|$)/i.test(req.path)
-    || /(^|\/)vercel\.json$/i.test(req.path)
-    || /(^|\/)\.git/i.test(req.path)
-    || /(^|\/)account-schema\.sql$/i.test(req.path)
-    || /(^|\/)FIREBASE-AUTH-ROLLOUT\.md$/i.test(req.path)
-    || /(^|\/)test\//i.test(req.path)
-    || /(^|\/)docs\//i.test(req.path)) {
+  let safePath;
+  try { safePath = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
+  if (/(^|\/)(server|supabase|db|firebase-auth|firebase-token)\.js$/i.test(safePath)
+    || /(^|\/)package(-lock)?\.json$/i.test(safePath)
+    || /(^|\/)\.env(\.|$)/i.test(safePath)
+    || /(^|\/)vercel\.json$/i.test(safePath)
+    || /(^|\/)\.git/i.test(safePath)
+    || /(^|\/)account-schema\.sql$/i.test(safePath)
+    || /(^|\/)FIREBASE-AUTH-ROLLOUT\.md$/i.test(safePath)
+    || /(^|\/)test\//i.test(safePath)
+    || /(^|\/)docs\//i.test(safePath)
+    || /(^|\/)(AGENTS|ROOM|SKILL|llms)\.md$/i.test(safePath)
+    || /(^|\/)llms\.txt$/i.test(safePath)) {
     return res.status(404).send('Not found');
   }
   next();
 });
 
-app.use((req,res,next)=>{let p;try{p=decodeURIComponent(req.path);}catch{return res.sendStatus(400);}return /(^|\/)(firebase-auth|firebase-token)\.js$|account-schema\.sql$/i.test(p)?res.sendStatus(404):next();});
 firebaseAuth.install(app,{requireAccount:req=>!['/health','/api/health','/styles.css','/app.js','/logo.svg','/logo.jpg','/logo.png','/favicon.ico'].includes(req.path),storageReady:require('./supabase').storageReady});
 app.use('/auth',(_req,res)=>res.sendStatus(404));
 app.use('/api/auth',(req,res,next)=>firebaseAuth.enabled&&req.method==='POST'?res.status(410).json({error:'Use Google sign-in instead.'}):next());

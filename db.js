@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { sbConfigured, sbInsert, sbList, sbRequest } = require('./supabase');
+const firebaseAuth = require('./firebase-auth');
 
 // Supabase PostgREST table names (dual-mode: used only when sbConfigured())
 const T_DOCS = 'docuai_docs';
@@ -150,7 +151,7 @@ async function insertDocHistory(entry, ownerId) {
       format: entry.format,
       raw_code: entry.raw_code,
       generated_doc: entry.generated_doc,
-      owner_id: ownerId || null
+      ...(firebaseAuth.enabled ? { owner_id: ownerId || null } : {})
     });
   }
   const database = await getDB();
@@ -219,7 +220,7 @@ async function saveDocVectors(entries, ownerId) {
         format: entry.format || 'RAW_CODE',
         chunk_text: entry.chunk_text,
         vector_json: entry.vector,
-        owner_id: ownerId || null
+        ...(firebaseAuth.enabled ? { owner_id: ownerId || null } : {})
       });
     }
     return;
