@@ -552,10 +552,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileDrawer = document.querySelector('.mobile-nav-drawer');
   const mobileOverlay = document.querySelector('.mobile-nav-overlay');
   const mobileNavItems = document.querySelectorAll('.mobile-nav-item');
+  const mobileSignOutBtn = document.querySelector('#vr-account-mobile button');
 
   function toggleMobileNav() {
     const isOpen = mobileDrawer.getAttribute('aria-hidden') === 'false';
-    mobileDrawer.setAttribute('aria-hidden', String(!isOpen));
+    mobileDrawer.setAttribute('aria-hidden', String(isOpen));
     mobileOverlay.setAttribute('aria-hidden', String(isOpen));
     mobileToggle.setAttribute('aria-expanded', String(!isOpen));
   }
@@ -566,10 +567,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
   mobileNavItems.forEach(item => {
     item.addEventListener('click', () => {
+      const view = item.getAttribute('data-view');
       mobileDrawer.setAttribute('aria-hidden', 'true');
       mobileOverlay.setAttribute('aria-hidden', 'true');
       mobileToggle.setAttribute('aria-expanded', 'false');
+
+      // Switch to the selected view
+      if (view === 'dashboard') showDashboard();
+      else if (view === 'rag') showRag();
+      else if (view === 'history') showHistory();
     });
   });
+
+  // Mobile sign-out button
+  if (mobileSignOutBtn) {
+    mobileSignOutBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        if (res.ok) location.replace('/');
+      } catch (e) {
+        console.error('Sign out failed:', e);
+      }
+    });
+  }
+
+  // Restore mobile account/status visibility on sign-in state changes
+async function updateMobileAccountUI() {
+    const vrAccountMobile = document.getElementById('vr-account-mobile');
+    const statusSpan = vrAccountMobile?.querySelector('span[role="status"]');
+    if (!vrAccountMobile) return;
+    try {
+      const res = await fetch('/auth/session', { cache: 'no-store' });
+      const s = await res.json();
+      if (s.mode === 'firebase' && s.signedIn) {
+        vrAccountMobile.hidden = false;
+        if (statusSpan) statusSpan.textContent = 'Signed in';
+      } else {
+        vrAccountMobile.hidden = true;
+      }
+    } catch (e) {
+      vrAccountMobile.hidden = true;
+    }
+  }
+
+  // Call once at init
+  updateMobileAccountUI();
 });
 

@@ -636,6 +636,12 @@ body.light-theme .modal-input {
 }
 
 /* Responsive */
+.mobile-nav-bar,
+.mobile-nav-drawer,
+.mobile-nav-overlay {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .app-container {
     grid-template-columns: 1fr;
