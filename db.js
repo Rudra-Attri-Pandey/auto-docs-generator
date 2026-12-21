@@ -166,17 +166,24 @@ async function insertDocHistory(entry, ownerId) {
 async function listDocHistory(limit = 20, ownerId) {
   if (sbConfigured()) {
     const filter = ownerId ? { owner_id: `eq.${ownerId}` } : {};
-    return sbList(T_DOCS, { ...filter, order: 'created_at.desc,id.asc', limit });
+    return sbList(T_DOCS, { filter, order: 'created_at.desc,id.asc', limit });
   }
   const database = await getDB();
-  const sql = ownerId ? `SELECT * FROM docs_history WHERE owner_id = '${ownerId}' ORDER BY id DESC LIMIT ${Number(limit) || 20}` : `SELECT * FROM docs_history ORDER BY id DESC LIMIT ${Number(limit) || 20}`;
-  const res = database.exec(sql);
-  if (!res || res.length === 0 || !res[0].values) return [];
+  const sql = ownerId ? `SELECT * FROM docs_history WHERE owner_id = ? ORDER BY id DESC LIMIT ?` : `SELECT * FROM docs_history ORDER BY id DESC LIMIT ?`;
+  const params = ownerId ? [ownerId, Number(limit) || 20] : [Number(limit) || 20];
+  const stmt = database.prepare(sql);
+  stmt.bind(params);
+  const res = [];
+  while (stmt.step()) {
+    res.push(stmt.getAsObject());
+  }
+  stmt.free();
+  if (!res || res.length === 0) return [];
 
-  const columns = res[0].columns;
-  return res[0].values.map(row => {
+  const columns = Object.keys(res[0]);
+  return res.map(row => {
     const obj = {};
-    columns.forEach((col, idx) => { obj[col] = row[idx]; });
+    columns.forEach(col => { obj[col] = row[col]; });
     return obj;
   });
 }
@@ -226,7 +233,7 @@ async function saveDocVectors(entries, ownerId) {
 async function getDocVectors(ownerId) {
   if (sbConfigured()) {
     const filter = ownerId ? { owner_id: `eq.${ownerId}` } : {};
-    const rows = await sbList(T_VECTORS, { ...filter, order: 'created_at.desc,id.asc' });
+    const rows = await sbList(T_VECTORS, { filter, order: 'created_at.desc,id.asc' });
     return rows.map(r => ({
       id: r.id,
       doc_id: r.doc_id,
@@ -238,18 +245,25 @@ async function getDocVectors(ownerId) {
     }));
   }
   const database = await getDB();
-  const sql = ownerId ? `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors WHERE owner_id = '${ownerId}' ORDER BY id DESC` : `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors ORDER BY id DESC`;
-  const res = database.exec(sql);
-  if (!res || res.length === 0 || !res[0].values) return [];
-  
-  return res[0].values.map(row => ({
-    id: row[0],
-    doc_id: row[1],
-    title: row[2],
-    format: row[3],
-    chunk_text: row[4],
-    vector: maybeParseJson(row[5]),
-    created_at: row[6]
+  const sql = ownerId ? `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors WHERE owner_id = ? ORDER BY id DESC` : `SELECT id, doc_id, title, format, chunk_text, vector_json, created_at FROM doc_vectors ORDER BY id DESC`;
+  const params = ownerId ? [ownerId] : [];
+  const stmt = database.prepare(sql);
+  stmt.bind(params);
+  const res = [];
+  while (stmt.step()) {
+    res.push(stmt.getAsObject());
+  }
+  stmt.free();
+  if (!res || res.length === 0) return [];
+
+  return res.map(row => ({
+    id: row.id,
+    doc_id: row.doc_id,
+    title: row.title,
+    format: row.format,
+    chunk_text: row.chunk_text,
+    vector: maybeParseJson(row.vector_json),
+    created_at: row.created_at
   }));
 }
 

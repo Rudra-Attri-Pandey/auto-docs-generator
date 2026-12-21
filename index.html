@@ -15,6 +15,33 @@
 <body>
   <div id="local-storage-note" style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Local-only or temporary storage may reset after a server restart or redeploy.</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
   <div class="app-container">
+    <!-- Mobile Navigation Bar (shown at <= 1024px) -->
+    <nav class="mobile-nav-bar">
+      <button class="mobile-nav-toggle" aria-label="Open navigation" aria-expanded="false">
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+      </button>
+      <div class="mobile-nav-brand">DocuForge AI</div>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav-drawer" aria-hidden="true">
+      <div class="mobile-nav-drawer-header">
+        <button class="mobile-nav-close" aria-label="Close navigation">✕</button>
+      </div>
+      <nav class="mobile-nav-menu">
+        <button class="mobile-nav-item active" data-view="dashboard"><span class="icon">📄</span> Doc Generator</button>
+        <button class="mobile-nav-item" data-view="rag"><span class="icon">🧠</span> Ask Code RAG</button>
+        <button class="mobile-nav-item" data-view="history"><span class="icon">💼</span> Saved Library</button>
+      </nav>
+      <div class="mobile-nav-footer">
+        <div id="vr-account-mobile" hidden style="text-align:right;margin-bottom:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
+      </div>
+    </div>
+
+    <div class="mobile-nav-overlay" aria-hidden="true"></div>
+
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <div>
@@ -56,7 +83,7 @@
           <div class="header-actions" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <a href="https://www.producthunt.com/products/docuforge-ai?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-docuforge-ai" target="_blank" rel="noopener noreferrer"><img alt="DocuForge AI - Auto-generate docs, unit tests &amp; diagrams with Code RAG 📄 | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1217464&amp;theme=neutral&amp;t=1786198837592"></a>
             <button id="theme-toggle-btn" class="btn secondary btn-sm">🌙 Dark Mode</button>
-            <div class="status-badge live" id="ai-status-badge">NVIDIA Nemotron</div>
+            <div class="status-badge live" id="ai-status-badge">Not configured</div>
           </div>
         </header>
 

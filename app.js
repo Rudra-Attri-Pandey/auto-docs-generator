@@ -545,5 +545,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial stats fetch
   fetchRagStats();
+
+  // Mobile navigation drawer
+  const mobileToggle = document.querySelector('.mobile-nav-toggle');
+  const mobileClose = document.querySelector('.mobile-nav-close');
+  const mobileDrawer = document.querySelector('.mobile-nav-drawer');
+  const mobileOverlay = document.querySelector('.mobile-nav-overlay');
+  const mobileNavItems = document.querySelectorAll('.mobile-nav-item');
+
+  function toggleMobileNav() {
+    const isOpen = mobileDrawer.getAttribute('aria-hidden') === 'false';
+    mobileDrawer.setAttribute('aria-hidden', String(!isOpen));
+    mobileOverlay.setAttribute('aria-hidden', String(isOpen));
+    mobileToggle.setAttribute('aria-expanded', String(!isOpen));
+  }
+
+  mobileToggle.addEventListener('click', toggleMobileNav);
+  mobileClose.addEventListener('click', toggleMobileNav);
+  mobileOverlay.addEventListener('click', toggleMobileNav);
+
+  mobileNavItems.forEach(item => {
+    item.addEventListener('click', () => {
+      mobileDrawer.setAttribute('aria-hidden', 'true');
+      mobileOverlay.setAttribute('aria-hidden', 'true');
+      mobileToggle.setAttribute('aria-expanded', 'false');
+    });
+  });
 });
 

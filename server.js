@@ -35,11 +35,15 @@ app.use((req, res, next) => {
 });
 // Block source/config files from being served over HTTP (defense in depth).
 app.use((req, res, next) => {
-  if (/(^|\/)(server|supabase|db)\.js$/i.test(req.path)
+  if (/(^|\/)(server|supabase|db|firebase-auth|firebase-token)\.js$/i.test(req.path)
     || /(^|\/)package(-lock)?\.json$/i.test(req.path)
     || /(^|\/)\.env(\.|$)/i.test(req.path)
     || /(^|\/)vercel\.json$/i.test(req.path)
-    || /(^|\/)\.git/i.test(req.path)) {
+    || /(^|\/)\.git/i.test(req.path)
+    || /(^|\/)account-schema\.sql$/i.test(req.path)
+    || /(^|\/)FIREBASE-AUTH-ROLLOUT\.md$/i.test(req.path)
+    || /(^|\/)test\//i.test(req.path)
+    || /(^|\/)docs\//i.test(req.path)) {
     return res.status(404).send('Not found');
   }
   next();
@@ -190,12 +194,11 @@ app.post('/api/generate-docs', requireAuth, async (req, res) => {
         raw_code: code,
         generated_doc: generatedDoc
       }, ownerId);
-      // Auto-index code & doc into RAG Vector Store (async, errors handled)
-      autoIndexDocInVectorStore(code, format, generatedDoc, ownerId).catch(err =>
-        console.warn('Background auto-indexing failed:', err.message)
-      );
+      // Auto-index code & doc into RAG Vector Store
+      await autoIndexDocInVectorStore(code, format, generatedDoc, ownerId);
     } catch (dbErr) {
-      console.warn('DB Save warning:', dbErr.message);
+      console.error('DB Save error:', dbErr.message);
+      return res.status(500).json({ error: 'Failed to save documentation. Please try again.' });
     }
 
     // Build structured JSON schema representation
