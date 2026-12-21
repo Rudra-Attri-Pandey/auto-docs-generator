@@ -331,6 +331,57 @@ document.addEventListener('DOMContentLoaded', () => {
     navDashboard.classList.add('active');
   }
 
+  let historyItemsCache = new Map();
+
+  function loadHistoryItem(id) {
+    const item = historyItemsCache.get(String(id));
+    if (!item) return;
+    if (codeInput) codeInput.value = item.raw_code || '';
+    if (outputDocContent) outputDocContent.value = item.generated_doc || '';
+
+    const docFormats = document.getElementsByName('doc-format');
+    for (const f of docFormats) {
+      f.checked = f.value === item.format;
+    }
+
+    currentResponseData = {
+      success: true,
+      format: item.format,
+      generatedDoc: item.generated_doc || '',
+      jsonSchemaDoc: {
+        moduleName: item.title || 'Code Module',
+        format: String(item.format || 'readme').toUpperCase(),
+        generatedAt: item.created_at || new Date().toISOString(),
+        docLengthBytes: String(item.generated_doc || '').length,
+        linesCount: String(item.generated_doc || '').split('\n').length,
+        sections: item.format === 'readme' ? ['Overview', 'Highlights', 'Usage Example'] : ['Summary', 'Specs']
+      },
+      cliCommand: `npx docuforge-ai generate --format=${item.format || 'readme'} --input="./src/module.js" --output="DOCUMENTATION.md"`
+    };
+
+    if (window.marked && outputPreviewWrapper) {
+      outputPreviewWrapper.innerHTML = marked.parse(escapeHtml(item.generated_doc || ''));
+    }
+    if (outputJsonContent) {
+      outputJsonContent.textContent = JSON.stringify(currentResponseData.jsonSchemaDoc, null, 2);
+    }
+    if (outputCliContent) {
+      outputCliContent.textContent = currentResponseData.cliCommand;
+    }
+    const mermaidMatch = String(item.generated_doc || '').match(/```mermaid([\s\S]*?)```/);
+    currentMermaidCode = mermaidMatch?.[1]?.trim() || '';
+    renderMermaidDiagram();
+    showDashboard();
+  }
+  window.loadHistoryItem = loadHistoryItem;
+
+  if (historyListContainer) {
+    historyListContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.load-history-btn');
+      if (btn) loadHistoryItem(btn.getAttribute('data-history-id'));
+    });
+  }
+
   async function showHistory() {
     hideAllViews();
     viewHistory.classList.remove('hidden');
@@ -340,17 +391,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const res = await fetch('/api/history');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const items = await res.json();
+      historyItemsCache = new Map();
 
-      if (!items || items.length === 0) {
+      if (!Array.isArray(items) || items.length === 0) {
         historyListContainer.innerHTML = '<p class="text-muted-theme">No saved documentations found in history.</p>';
         return;
       }
 
+      items.forEach(item => { historyItemsCache.set(String(item.id), item); });
+
       historyListContainer.innerHTML = items.map(item => `
         <div style="background: rgba(11, 7, 25, 0.8); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
-          <div>
-            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+          <div style="min-width: 0; flex: 1;">
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap;">
               <span style="font-weight: 700; color: var(--neon-lime);">${escapeHtml(item.title)}</span>
               <span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background: rgba(238, 41, 255, 0.2); color: var(--neon-magenta); border: 1px solid rgba(238, 41, 255, 0.4);">${escapeHtml(String(item.format || '').toUpperCase())}</span>
               <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(item.created_at || '')}</span>
@@ -358,7 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <pre style="font-size: 11px; color: var(--text-muted); max-height: 80px; overflow: hidden; background: rgba(0,0,0,0.4); padding: 8px; border-radius: 4px;">${escapeHtml(String(item.generated_doc || '').slice(0, 180))}...</pre>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn secondary btn-sm" onclick="loadHistoryItem(${Number(item.id)})">Load</button>
+            <button type="button" class="btn secondary btn-sm load-history-btn" data-history-id="${escapeHtml(String(item.id))}">Load</button>
           </div>
         </div>
       `).join('');
@@ -426,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Render Citations Cards Grid
       if (ragCitationsGrid) {
         if (!data.citations || data.citations.length === 0) {
-          ragCitationsGrid.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: span 3;">No matching vector sources found in RAG database. Try indexing more code files!</div>`;
+          ragCitationsGrid.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: 1 / -1;">No matching vector sources found in RAG database. Try indexing more code files!</div>`;
         } else {
           ragCitationsGrid.innerHTML = data.citations.map(c => `
             <div class="citation-card">
@@ -537,7 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
           alert('RAG database cleared!');
           if (ragCountNum) ragCountNum.textContent = '0';
           if (ragAnswerContainer) ragAnswerContainer.classList.add('hidden');
-          if (ragCitationsGrid) ragCitationsGrid.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: span 3;">Submit a RAG query above to inspect matching code and documentation citations.</div>`;
+          if (ragCitationsGrid) ragCitationsGrid.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: 1 / -1;">Submit a RAG query above to inspect matching code and documentation citations.</div>`;
         } catch(e) {}
       }
     });
@@ -551,26 +606,53 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileClose = document.querySelector('.mobile-nav-close');
   const mobileDrawer = document.querySelector('.mobile-nav-drawer');
   const mobileOverlay = document.querySelector('.mobile-nav-overlay');
-  const mobileNavItems = document.querySelectorAll('.mobile-nav-item');
+  const mobileNavItems = document.querySelectorAll('.mobile-nav-item[data-view]');
+  const mobileProfileTrigger = document.getElementById('mobile-profile-trigger');
   const mobileSignOutBtn = document.querySelector('#vr-account-mobile button');
 
+  function openMobileNav() {
+    mobileDrawer.setAttribute('aria-hidden', 'false');
+    mobileOverlay.setAttribute('aria-hidden', 'false');
+    mobileToggle.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeMobileNav(restoreFocus = false) {
+    mobileDrawer.setAttribute('aria-hidden', 'true');
+    mobileOverlay.setAttribute('aria-hidden', 'true');
+    mobileToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) mobileToggle.focus();
+  }
+
   function toggleMobileNav() {
-    const isOpen = mobileDrawer.getAttribute('aria-hidden') === 'false';
-    mobileDrawer.setAttribute('aria-hidden', String(isOpen));
-    mobileOverlay.setAttribute('aria-hidden', String(isOpen));
-    mobileToggle.setAttribute('aria-expanded', String(!isOpen));
+    if (mobileDrawer.getAttribute('aria-hidden') === 'false') {
+      closeMobileNav(true);
+    } else {
+      openMobileNav();
+    }
   }
 
   mobileToggle.addEventListener('click', toggleMobileNav);
-  mobileClose.addEventListener('click', toggleMobileNav);
-  mobileOverlay.addEventListener('click', toggleMobileNav);
+  mobileClose.addEventListener('click', () => closeMobileNav(true));
+  mobileOverlay.addEventListener('click', () => closeMobileNav(true));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobileDrawer.getAttribute('aria-hidden') === 'false') {
+      closeMobileNav(true);
+    }
+  });
+
+  if (mobileProfileTrigger) {
+    mobileProfileTrigger.addEventListener('click', () => {
+      closeMobileNav(false);
+      if (profileModal) profileModal.classList.remove('hidden');
+    });
+  }
 
   mobileNavItems.forEach(item => {
     item.addEventListener('click', () => {
       const view = item.getAttribute('data-view');
-      mobileDrawer.setAttribute('aria-hidden', 'true');
-      mobileOverlay.setAttribute('aria-hidden', 'true');
-      mobileToggle.setAttribute('aria-expanded', 'false');
+      mobileNavItems.forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      closeMobileNav(false);
 
       // Switch to the selected view
       if (view === 'dashboard') showDashboard();

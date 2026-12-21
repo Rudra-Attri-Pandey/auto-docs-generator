@@ -275,6 +275,7 @@ body {
   gap: 2rem;
   max-width: 1440px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -310,10 +311,10 @@ body {
   font-weight: 700;
   padding: 0.5rem 1.2rem;
   border-radius: 50px;
-  background: rgba(227, 255, 40, 0.1);
-  color: var(--neon-lime);
-  border: 1px solid rgba(227, 255, 40, 0.3);
-  box-shadow: 0 0 15px rgba(227, 255, 40, 0.15);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
 }
 
 .status-badge::before {
@@ -321,6 +322,18 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background-color: var(--text-muted);
+  box-shadow: none;
+}
+
+.status-badge.live {
+  background: rgba(227, 255, 40, 0.1);
+  color: var(--neon-lime);
+  border-color: rgba(227, 255, 40, 0.3);
+  box-shadow: 0 0 15px rgba(227, 255, 40, 0.15);
+}
+
+.status-badge.live::before {
   background-color: var(--neon-lime);
   box-shadow: 0 0 10px var(--neon-lime);
 }
@@ -699,6 +712,7 @@ body.light-theme .modal-input {
     transform: translateX(0);
   }
   .mobile-nav-overlay {
+    display: block;
     position: fixed;
     top: 0;
     left: 0;
@@ -853,8 +867,30 @@ body.light-theme .modal-input {
 
 /* Mobile RAG & Touch UX Optimizations (< 768px) */
 @media (max-width: 768px) {
+  #view-rag-container,
+  #view-rag-container .card,
+  #view-rag-container .header > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #view-rag-container .rag-header-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
   #view-rag-container > div:first-of-type {
     grid-template-columns: 1fr !important;
+  }
+
+  #view-rag-container .rag-search-row {
+    flex-direction: column;
+  }
+
+  #view-rag-container .rag-search-row input,
+  #view-rag-container .rag-search-row button {
+    width: 100%;
+    min-width: 0;
   }
   
   #rag-citations-grid {

@@ -36,7 +36,8 @@
         <button class="mobile-nav-item" data-view="history"><span class="icon">💼</span> Saved Library</button>
       </nav>
       <div class="mobile-nav-footer">
-        <div id="vr-account-mobile" hidden style="text-align:right;margin-bottom:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
+        <button type="button" id="mobile-profile-trigger" class="mobile-nav-item"><span class="icon">⚙️</span> Profile &amp; Settings</button>
+        <div id="vr-account-mobile" hidden style="text-align:right;margin-top:0.75rem"><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div>
       </div>
     </div>
 
@@ -192,7 +193,7 @@
             <h1>🧠 Ask Code RAG Engine</h1>
             <p>Perform semantic vector queries & architectural Q&A across your codebase and generated docs with exact code citations.</p>
           </div>
-          <div style="display: flex; gap: 10px; align-items: center;">
+          <div class="rag-header-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <span class="badge" id="rag-indexed-badge" style="background: rgba(122, 73, 255, 0.2); color: var(--neon-purple); border: 1px solid var(--neon-purple); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700;">RAG Ready (<span id="rag-count-num">0</span> Chunks)</span>
             <button id="clear-rag-btn" class="btn secondary" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">🗑️ Clear RAG DB</button>
           </div>
@@ -205,8 +206,8 @@
             <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--neon-purple);">🔍 Search Codebase & Ask Technical Questions</h3>
             
             <div style="margin-bottom: 1rem;">
-              <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <input type="text" id="rag-query-input" placeholder="e.g. How does authentication work? or Where is the database initialized?" style="flex: 1; padding: 12px 16px; border-radius: 8px; background: rgba(11, 7, 25, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 0.95rem;" />
+              <div class="rag-search-row" style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+                <input type="text" id="rag-query-input" placeholder="e.g. How does authentication work? or Where is the database initialized?" style="flex: 1; min-width: 0; padding: 12px 16px; border-radius: 8px; background: rgba(11, 7, 25, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 0.95rem;" />
                 <button id="rag-search-btn" class="btn primary" style="padding: 12px 24px; white-space: nowrap;">🔍 Ask RAG AI</button>
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -255,8 +256,8 @@
         <!-- Citations / Retrieved Code Grid -->
         <section class="card">
           <h3 style="font-size: 1.05rem; margin-bottom: 1rem; color: var(--neon-purple);">📌 Retrieved Source Citations & Match Confidence</h3>
-          <div id="rag-citations-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem;">
-            <div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: span 3;">Submit a RAG query above to inspect matching code and documentation citations.</div>
+          <div id="rag-citations-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
+            <div style="color: var(--text-muted); font-size: 0.85rem; padding: 2rem; text-align: center; grid-column: 1 / -1;">Submit a RAG query above to inspect matching code and documentation citations.</div>
           </div>
         </section>
       </div>
